@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Chat Exporter</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:320px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0f0f10;color:#f0f0f0}
+
+.header{padding:16px 18px 12px;border-bottom:1px solid #1f1f22;display:flex;align-items:center;gap:10px}
+.logo{width:30px;height:30px;background:linear-gradient(135deg,#6c63ff,#3ecf8e);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.header h1{font-size:14px;font-weight:700;color:#fff}
+.header p{font-size:11px;color:#555;margin-top:1px}
+
+.platform-bar{padding:9px 18px;background:#141416;border-bottom:1px solid #1f1f22;display:flex;align-items:center;gap:8px}
+.dot{width:7px;height:7px;border-radius:50%;background:#3ecf8e;flex-shrink:0}
+.dot.off{background:#333}
+#platformName{font-size:12px;color:#aaa}
+#platformName span{color:#fff;font-weight:600}
+
+.section{padding:14px 18px}
+.sec-label{font-size:10px;color:#444;text-transform:uppercase;letter-spacing:.8px;margin-bottom:9px;font-weight:600}
+
+.fmt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.fmt-btn{padding:9px 3px;background:#1a1a1c;border:1px solid #252528;border-radius:7px;cursor:pointer;text-align:center;transition:all .15s;position:relative}
+.fmt-btn:hover{background:#202022;border-color:#3a3a3e}
+.fmt-btn.sel{background:#191b30;border-color:#6c63ff}
+.fmt-icon{font-size:14px;font-weight:700;display:block;margin-bottom:1px;color:#777}
+.fmt-btn.sel .fmt-icon{color:#a89fff}
+.fmt-name{font-size:9px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.4px}
+.fmt-btn.sel .fmt-name{color:#a89fff}
+.chk{position:absolute;top:3px;right:4px;font-size:9px;color:#6c63ff;display:none}
+.fmt-btn.sel .chk{display:block}
+
+.opts{padding:0 18px 12px}
+.opt-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #191919}
+.opt-row:last-child{border:none}
+.opt-label{font-size:12px;color:#888}
+.toggle{width:34px;height:18px;background:#2a2a2e;border-radius:9px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle.on{background:#6c63ff}
+.toggle::after{content:"";position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;top:3px;left:3px;transition:left .2s}
+.toggle.on::after{left:19px}
+
+.status{margin:0 18px 12px;padding:9px 13px;border-radius:7px;font-size:12px;display:none;align-items:center;gap:8px;line-height:1.4}
+.status.show{display:flex}
+.status.err{background:#2a1515;color:#ff7070;border:1px solid #3d2020}
+.status.ok{background:#0d2318;color:#3ecf8e;border:1px solid #1a3a28}
+.status.load{background:#18182e;color:#a89fff;border:1px solid #28283e}
+
+.exp-wrap{padding:0 18px 16px;display:flex;flex-direction:column;gap:6px}
+.exp-row{display:flex;gap:6px}
+.exp-btn{flex:1;padding:12px;background:linear-gradient(135deg,#6c63ff,#5450d8);border:none;border-radius:9px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s,transform .1s}
+.exp-btn:hover{opacity:.9}
+.exp-btn:active{transform:scale(.98)}
+.exp-btn:disabled{background:#222226;color:#444;cursor:not-allowed}
+.copy-btn{padding:12px 14px;background:#1a1a1c;border:1px solid #252528;border-radius:9px;color:#777;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+.copy-btn:hover{background:#202022;border-color:#3a3a3e;color:#aaa}
+.copy-btn:active{transform:scale(.96)}
+
+.footer{padding:9px 18px;border-top:1px solid #191919;text-align:center;font-size:10px;color:#333}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{width:13px;height:13px;border:2px solid rgba(168,159,255,.25);border-top-color:#a89fff;border-radius:50%;animation:spin .7s linear infinite}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">E</div>
+  <div>
+    <h1>AI Chat Exporter</h1>
+    <p>Export your AI conversations</p>
+  </div>
+</div>
+
+<div class="platform-bar">
+  <div class="dot off" id="dot"></div>
+  <div id="platformName">Detecting platform...</div>
+</div>
+
+<div class="section">
+  <div class="sec-label">Format</div>
+  <div class="fmt-grid">
+    <div class="fmt-btn sel" data-fmt="markdown"><span class="fmt-icon">MD</span><span class="fmt-name">MD</span><span class="chk">&#10003;</span></div>
+    <div class="fmt-btn" data-fmt="txt"><span class="fmt-icon">T</span><span class="fmt-name">TXT</span><span class="chk">&#10003;</span></div>
+    <div class="fmt-btn" data-fmt="json"><span class="fmt-icon">{}</span><span class="fmt-name">JSON</span><span class="chk">&#10003;</span></div>
+    <div class="fmt-btn" data-fmt="csv"><span class="fmt-icon">C</span><span class="fmt-name">CSV</span><span class="chk">&#10003;</span></div>
+  </div>
+</div>
+
+<div class="opts">
+  <div class="opt-row">
+    <span class="opt-label">Message timestamps</span>
+    <div class="toggle on" id="togTs"></div>
+  </div>
+  <div class="opt-row">
+    <span class="opt-label">Show header info (title, URL)</span>
+    <div class="toggle on" id="togMeta"></div>
+  </div>
+  <div class="opt-row">
+    <span class="opt-label">Include tool calls <span style="font-size:10px;color:#555">(search, code...)</span></span>
+    <div class="toggle" id="togTools"></div>
+  </div>
+</div>
+
+<div class="status" id="status">
+  <span id="stIcon"></span>
+  <span id="stText"></span>
+</div>
+
+<div class="exp-wrap">
+  <div class="exp-row">
+    <button class="exp-btn" id="expBtn" disabled>
+      <span id="expIcon">&#8595;</span>
+      <span id="expText">Export Conversation</span>
+    </button>
+    <button class="copy-btn" id="copyBtn" title="Copy to clipboard">Copy</button>
+  </div>
+</div>
+
+<div class="footer">AI Chat Exporter v2.1</div>
+
+<script src="src/formatters.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
