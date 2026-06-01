@@ -1,103 +1,140 @@
 <div align="center">
 
-# 🗨️ AI Chat Exporter v2.0
+# 💬 AI Chat Exporter
 
-**一键导出 ChatGPT · Claude · Gemini 对话记录**
+**The only AI chat exporter that talks directly to the API — not the DOM.**
 
-> 支持 5 种格式：Markdown · TXT · PDF · JSON · CSV
+Export complete ChatGPT, Claude, and Gemini conversations with zero message loss.
 
-[![Chrome](https://img.shields.io/badge/Chrome-Extension-4285F4?logo=google-chrome&logoColor=white&style=flat-square)](https://github.com/longnull-ck/ai-chat-exporter)
-[![Manifest](https://img.shields.io/badge/Manifest-v3-blue.svg?style=flat-square)](manifest.json)
-[![License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
-
-[安装](#-安装) · [支持的平台](#-支持的平台) · [导出格式](#-导出格式) · [技术原理](#-技术原理) · [文件结构](#-文件结构)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome-Web%20Store-4285F4?logo=googlechrome&logoColor=white)](https://github.com/longnull-ck/ai-chat-exporter)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/longnull-ck/ai-chat-exporter/pulls)
 
 </div>
 
-> One-click export for ChatGPT, Claude, and Gemini conversations. Markdown, TXT, PDF, JSON, CSV — all supported.
+---
+
+## Why another exporter?
+
+Most AI chat exporters scrape the DOM — meaning they only see what's currently rendered on screen. Scroll fast, have a long conversation, or close the tab and reopen it? Messages get silently dropped.
+
+AI Chat Exporter goes directly to the source:
+
+| Platform | How we get your data | Result |
+|----------|---------------------|--------|
+| **ChatGPT** | Intercepts the page's own auth token → calls `/backend-api/conversation/{id}` with auto-pagination | Every message, every page, even 500+ turn conversations |
+| **Claude** | Calls `claude.ai/api` directly using your existing session cookie | Full fidelity: text, images, code blocks, tool calls, thinking blocks |
+| **Gemini** | Auto-scrolls to force lazy-load, then parses the fully-rendered DOM | Best-effort for a platform with no public API |
 
 ---
 
-## 📦 安装
+## Features
 
-### Chrome
-
-1. 打开 `chrome://extensions/`
-2. 右上角开启**开发者模式**
-3. 点击**加载已解压的扩展程序**
-4. 选择本文件夹，完成
-
-### Edge
-
-1. 打开 `edge://extensions/`
-2. 左侧开启**开发人员模式**
-3. 点击**加载解压缩的扩展**
-4. 选择本文件夹，完成
+- **5 export formats** — Markdown, TXT, PDF, JSON, CSV
+- **Long conversation support** — ChatGPT pagination (up to 50 pages), Gemini full scroll-load
+- **Rich content** — code blocks, images (base64 embedded), tool calls, Claude's extended thinking
+- **Clean filenames** — uses actual conversation title from API, preserves CJK characters
+- **Privacy first** — 100% local processing, nothing sent to any server
+- **Toggle options** — timestamps, metadata, tool call details (off by default)
 
 ---
 
-## 🌐 支持的平台
+## Install
 
-| 平台 | 原理 | 状态 |
-|------|------|:--:|
-| **ChatGPT** | 拦截页面 fetch → 调用 `/backend-api/conversation/{id}` | ✅ |
-| **Claude** | 调用 `claude.ai/api/organizations` + 对话接口 | ✅ |
-| **Gemini** | DOM 解析 + 自动滚动加载全量数据 | ✅ |
+### From Chrome Web Store *(coming soon)*
+Star this repo to get notified when it's live.
 
----
+### Manual install (developer mode)
 
-## 📄 导出格式
-
-| 格式 | 说明 |
-|------|------|
-| **Markdown** | 带角色标签的对话，适合存档和笔记 |
-| **TXT** | 纯文本，最大兼容性 |
-| **PDF** | 直接打印为 PDF |
-| **JSON** | 结构化数据，适合程序处理 |
-| **CSV** | 表格格式，适合数据分析 |
+1. Download the latest release zip → unzip it
+2. Open Chrome → `chrome://extensions/`
+3. Enable "Developer mode" (top right)
+4. Click "Load unpacked" → select the unzipped folder
+5. Open ChatGPT / Claude / Gemini → click the extension icon
 
 ---
 
-## 🛠️ 技术原理
+## How it works
 
-### ChatGPT — API 拦截
+### ChatGPT — Token interception + API pagination
 
-插件通过 `manifest.json` 中 `world: "MAIN"` 配置，将 `intercept.js` 注入到页面的 JavaScript 环境中，拦截 `fetch` 请求。首次捕获 `/backend-api/conversation/{id}` 的响应后，直接解析完整的对话 JSON 数据，不受页面虚拟滚动影响。
+`intercept.js` runs in the MAIN world (same JS context as the page), wrapping `window.fetch` to capture the `Authorization: Bearer` token the page already uses. Once captured, we call the backend API directly — no DOM scraping, no virtual scroll issues.
 
-### Claude — API 调用
-
-通过 `content.js` 在同源环境下直接调用 `claude.ai/api/organizations` 获取组织列表，再调用对话接口获取完整消息。同源 Cookie 自动携带，无需手动配置 Token。
-
-### Gemini — DOM 解析
-
-Google Gemini 无公开对话 API。插件通过 DOM 解析页面元素，自动滚动到对话顶部强制触发全量加载，然后提取所有消息内容。
-
----
-
-## 📁 文件结构
+For long conversations, we loop with the `cursor` parameter until the server says there's nothing left:
 
 ```
-├── manifest.json         # Chrome Extension Manifest V3
-├── popup.html            # 弹窗 UI（选择平台 + 格式）
-├── popup.js              # 弹窗逻辑
-├── src/
-│   ├── intercept.js      # ChatGPT fetch 拦截（注入到页面环境）
-│   ├── content.js        # 核心：API 调用 + Gemini DOM 解析
-│   ├── formatters.js     # 格式转换（MD/TXT/PDF/JSON/CSV）
-│   └── background.js     # Service Worker（下载处理）
-└── icons/                # 插件图标（16/48/128px）
+GET /backend-api/conversation/{id}
+GET /backend-api/conversation/{id}?cursor={next_cursor}
+GET /backend-api/conversation/{id}?cursor={next_cursor}
+... (up to 50 pages)
 ```
 
+### Claude — Direct same-origin API
+
+Claude's web app is a single-origin SPA — the browser already has a valid session. We call:
+
+```
+GET claude.ai/api/organizations
+GET claude.ai/api/organizations/{org_id}/chat_conversations/{conv_id}
+    ?rendering_mode=messages&tree=True&render_all_tools=True
+```
+
+No token gymnastics needed. We handle all Claude content block types:
+
+| Block type | Exported as |
+|-----------|-------------|
+| `text` | Plain text |
+| `image` (base64) | Embedded `![image](data:...)` |
+| `tool_use` | `🔧 Tool: name` + JSON params *(toggle)*|
+| `tool_result` | `📋 Tool Result` *(toggle)* |
+| `thinking` | `> 💭 Thinking` blockquote |
+| `document` | `📎 filename.pdf` |
+
+### Gemini — Scroll-triggered lazy load
+
+Gemini has no public API. We scroll the page upward in steps, polling `user-query` and `model-response` elements every 350ms. We stop when both the element count and scroll position have been stable for 6 consecutive checks (~2 seconds), or after a 60-second timeout.
+
 ---
 
-## 📝 注意事项
+## Export formats
 
-- **ChatGPT**：首次使用需要在页面发一条消息（让插件捕获 token），之后会缓存
-- **Claude / Gemini**：直接使用即可，无需额外操作
-- 导出 PDF 时浏览器会弹出打印对话框，请选择"另存为 PDF"
+| Format | Best for |
+|--------|---------|
+| **Markdown** | Obsidian, Notion, any MD editor — images embedded, code fenced |
+| **TXT** | Plain reading, grep, scripts |
+| **PDF** | Sharing, archiving — rendered via browser print dialog |
+| **JSON** | Developers, structured processing, full metadata |
+| **CSV** | Spreadsheet analysis, bulk processing |
 
 ---
 
-## 📑 许可证
+## Compared to alternatives
 
-[MIT](LICENSE)
+| Feature | AI Chat Exporter | DOM-based exporters |
+|---------|-----------------|-------------------|
+| Long conversations (500+ msgs) | ✅ Complete via API pagination | ⚠️ Often truncated |
+| Claude rich content (images, tools) | ✅ Full block parsing | ❌ Text only |
+| Filename from actual title | ✅ API title field | ⚠️ Page `<title>` tag (often wrong) |
+| Requires page interaction first | ⚠️ ChatGPT needs one page load | ✅ Works immediately |
+| Gemini support | ⚠️ DOM (no API available) | ⚠️ DOM |
+
+---
+
+## Privacy
+
+- All processing happens in your browser
+- No data is sent to any external server
+- The extension only requests permissions for `chatgpt.com`, `claude.ai`, and `gemini.google.com`
+- Source code is fully open — read it yourself
+
+---
+
+## Contributing
+
+Issues and PRs welcome. If a platform update breaks parsing, please open an issue with the console output from `[AI Exporter]` log lines.
+
+---
+
+## License
+
+MIT © [longnull-ck](https://github.com/longnull-ck)
